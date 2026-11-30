@@ -1,0 +1,22 @@
+#!/bin/sh
+# ft-haptic: switch the Force Touch haptics of bcm5974_haptic at runtime.
+P=/sys/module/bcm5974_haptic/parameters
+[ -d "$P" ] || { echo "bcm5974_haptic is not loaded" >&2; exit 1; }
+
+set_param() { echo "$2" > "$P/$1" || exit 1; }
+
+case "$1" in
+  firmware|factory) set_param haptic_mode 0 ;;
+  off)      set_param haptic_mode 2 ;;
+  light)    set_param down_param 0x0c0303; set_param up_param 0x0a0000; set_param haptic_mode 1 ;;
+  medium)   set_param down_param 0x170606; set_param up_param 0x140000; set_param haptic_mode 1 ;;
+  firm)     set_param down_param 0x3f0606; set_param up_param 0x351104; set_param haptic_mode 1 ;;
+  quiet)    set_param down_param 0x170000; set_param up_param 0x140000; set_param haptic_mode 1 ;;
+  custom)   [ $# -ge 2 ] || { echo "usage: ft-haptic custom DOWN [UP]  (0xSSAADD)" >&2; exit 1; }
+            set_param down_param "$2"; [ -n "$3" ] && set_param up_param "$3"; set_param haptic_mode 1 ;;
+  pressure) [ $# -ge 2 ] || { echo "usage: ft-haptic pressure CLICK [RELEASE]  (0 = firmware threshold)" >&2; exit 1; }
+            set_param click_pressure "$2"; set_param release_pressure "${3:-0}" ;;
+  status|"") for f in haptic_mode click_pressure release_pressure down_param up_param haptic_xfer; do
+              printf '%-17s %s\n' "$f" "$(cat $P/$f)"; done ;;
+  *) echo "usage: ft-haptic {status|firmware|off|light|medium|firm|quiet|custom DOWN [UP]|pressure CLICK [RELEASE]}" >&2; exit 1 ;;
+esac
