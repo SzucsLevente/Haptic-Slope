@@ -1,2 +1,1 @@
-# GPT-slope
-GPT-Slope?
+# Haptic Slope
